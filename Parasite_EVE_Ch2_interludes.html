@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PARASITE EVE — Chapitre 2 · Transmissions EVE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#03070a; --ink:#cfeee6;
+    --eve:#2fe7c7; --iris:#b58cff; --i235:#92a8cf; --sys:#86ff5d; --mj:#7d8a95;
+    --gold:#e9c46a; --red:#ff5d5d;
+    --rain:#2fe7c7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Share Tech Mono",monospace;
+    overflow:hidden; position:relative;
+    cursor:default;
+  }
+  #rain{position:fixed;inset:0;z-index:0;opacity:.42}
+  /* CRT overlays */
+  .crt-scan{position:fixed;inset:0;z-index:40;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 2px,rgba(0,0,0,.22) 3px,rgba(0,0,0,0) 4px);
+    mix-blend-mode:multiply}
+  .crt-vig{position:fixed;inset:0;z-index:41;pointer-events:none;
+    background:radial-gradient(120% 120% at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.65) 100%)}
+  .crt-flick{position:fixed;inset:0;z-index:42;pointer-events:none;background:rgba(120,255,220,.025);
+    animation:flick 6s infinite steps(60)}
+  @keyframes flick{0%,97%{opacity:0}98%{opacity:.5}99%{opacity:0}100%{opacity:.3}}
+
+  .wrap{position:relative;z-index:10;height:100%;display:flex;flex-direction:column;
+    max-width:980px;margin:0 auto;padding:clamp(14px,3vw,34px)}
+
+  /* ---- HEADER ---- */
+  header{display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:1px solid rgba(134,255,93,.25);padding-bottom:8px;margin-bottom:10px;
+    font-size:13px;color:var(--sys);letter-spacing:.04em;flex-wrap:wrap;gap:6px}
+  header .brand{font-family:"Orbitron",sans-serif;font-weight:700;letter-spacing:.18em;
+    color:var(--ink);text-shadow:0 0 14px rgba(47,231,199,.5);font-size:13px}
+  header .clock b{color:var(--eve)}
+  .tools{display:flex;gap:14px;align-items:center}
+  .tbtn{background:none;border:1px solid rgba(134,255,93,.35);color:var(--sys);
+    font-family:"Share Tech Mono",monospace;font-size:12px;padding:3px 9px;cursor:pointer;
+    letter-spacing:.08em;border-radius:2px}
+  .tbtn:hover{background:rgba(134,255,93,.12)}
+
+  /* ---- MENU ---- */
+  #menu{flex:1;display:flex;flex-direction:column;justify-content:center;gap:26px}
+  .title{font-family:"Orbitron",sans-serif;font-weight:900;text-align:center;
+    font-size:clamp(26px,6vw,52px);letter-spacing:.16em;color:#eafff8;
+    text-shadow:0 0 26px rgba(47,231,199,.45),0 0 4px rgba(181,140,255,.6)}
+  .subtitle{text-align:center;color:var(--mj);letter-spacing:.32em;font-size:13px;
+    text-transform:uppercase;margin-top:-14px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:680px){.cards{grid-template-columns:1fr}}
+  .card{border:1px solid rgba(47,231,199,.3);background:linear-gradient(160deg,rgba(47,231,199,.06),rgba(0,0,0,.2));
+    padding:22px 20px 18px;cursor:pointer;position:relative;overflow:hidden;transition:.25s;border-radius:3px}
+  .card:hover{border-color:var(--eve);background:linear-gradient(160deg,rgba(47,231,199,.14),rgba(0,0,0,.25));
+    transform:translateY(-2px);box-shadow:0 10px 40px rgba(47,231,199,.12)}
+  .card .tag{font-size:12px;color:var(--sys);letter-spacing:.16em}
+  .card h2{font-family:"Orbitron",sans-serif;font-weight:700;font-size:21px;margin:8px 0 6px;
+    letter-spacing:.04em;color:#eafff8}
+  .card.iris h2{color:#e8defc} .card.iris{border-color:rgba(181,140,255,.32)}
+  .card.iris:hover{border-color:var(--iris);box-shadow:0 10px 40px rgba(181,140,255,.14)}
+  .card p{font-size:14px;color:#a9c3bd;line-height:1.5}
+  .card .go{margin-top:14px;font-size:13px;color:var(--eve);letter-spacing:.12em}
+  .card.iris .go{color:var(--iris)}
+  .hint{text-align:center;color:var(--mj);font-size:12px;letter-spacing:.14em}
+
+  /* ---- PLAYER ---- */
+  #player{flex:1;display:none;flex-direction:column;min-height:0}
+  .meta{font-family:"Share Tech Mono",monospace;font-size:12.5px;color:var(--sys);
+    opacity:.85;margin-bottom:6px;white-space:pre-wrap;line-height:1.5}
+  .feed{flex:1;overflow-y:auto;padding:6px 4px 80px;scroll-behavior:smooth}
+  .feed::-webkit-scrollbar{width:6px}.feed::-webkit-scrollbar-thumb{background:rgba(47,231,199,.3)}
+  .line{margin:14px 0;font-size:clamp(16px,2.2vw,20px);line-height:1.55;letter-spacing:.01em;
+    font-family:"VT323",monospace;font-size:clamp(20px,2.8vw,27px)}
+  .sys{font-family:"Share Tech Mono",monospace;font-size:13px;color:var(--sys);
+    letter-spacing:.05em;margin:4px 0;opacity:.9}
+  .lab{font-family:"Orbitron",sans-serif;font-weight:700;font-size:13px;letter-spacing:.14em;
+    margin-right:10px;vertical-align:1px}
+  .eve .lab{color:var(--eve)} .eve .txt{color:#dffff6;text-shadow:0 0 12px rgba(47,231,199,.25)}
+  .iris .lab{color:var(--iris)} .iris .txt{color:#efe7ff;text-shadow:0 0 12px rgba(181,140,255,.25)}
+  .i235 .lab{color:var(--i235)} .i235 .txt{color:#dde6f4;text-shadow:0 0 10px rgba(146,168,207,.22)}
+  .guill{opacity:.5}
+  .silence{text-align:center;color:var(--mj);font-style:italic;font-family:"Share Tech Mono",monospace;
+    font-size:14px;letter-spacing:.18em;margin:20px 0;opacity:.8}
+  .mj{text-align:center;color:var(--gold);font-family:"Share Tech Mono",monospace;font-size:15px;
+    letter-spacing:.06em;margin:24px 0 6px;opacity:.92}
+  .caret{display:inline-block;width:.6ch;background:currentColor;animation:blink 1s steps(1) infinite;
+    margin-left:1px}
+  @keyframes blink{50%{opacity:0}}
+
+  /* progress + prompt */
+  .footbar{position:relative;z-index:20}
+  .prog{height:2px;background:rgba(255,255,255,.08);margin-bottom:8px}
+  .prog>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--eve),var(--iris));
+    transition:width .3s;box-shadow:0 0 10px var(--eve)}
+  .prompt{text-align:center;color:var(--mj);font-size:12.5px;letter-spacing:.14em;min-height:18px}
+  .prompt b{color:var(--ink)}
+  .prompt.hot b{color:var(--eve)}
+
+  /* ---- END ---- */
+  #end{display:none;flex-direction:column;justify-content:center;align-items:center;flex:1;gap:18px;text-align:center}
+  #end .ec{font-family:"Share Tech Mono",monospace;color:var(--sys);font-size:13px;letter-spacing:.05em;line-height:1.7}
+  #end .closed{font-family:"Orbitron",sans-serif;font-weight:700;letter-spacing:.2em;color:var(--red);
+    font-size:18px;text-shadow:0 0 18px rgba(255,93,93,.4)}
+  #end .mjend{color:var(--gold);font-family:"Share Tech Mono",monospace;font-size:15px;max-width:560px;line-height:1.6}
+  .endbtns{display:flex;gap:14px;margin-top:8px}
+
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div class="crt-scan"></div><div class="crt-vig"></div><div class="crt-flick"></div>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">PARASITE&nbsp;EVE</div>
+      <div style="font-size:11px;color:var(--mj);letter-spacing:.18em">CHAPITRE&nbsp;II · TRANSMISSIONS&nbsp;CHIFFRÉES</div>
+    </div>
+    <div class="clock">LIEN&nbsp;SÉCURISÉ · <b id="clock">--:--:--</b>&nbsp;PST</div>
+    <div class="tools">
+      <button class="tbtn" id="soundBtn">SON&nbsp;◼</button>
+      <button class="tbtn" id="menuBtn" style="display:none">MENU</button>
+    </div>
+  </header>
+
+  <!-- MENU -->
+  <section id="menu">
+    <div>
+      <div class="title">VOIX&nbsp;DANS&nbsp;LE&nbsp;NEXUS</div>
+      <div class="subtitle">Deux interceptions · EVE × itération</div>
+    </div>
+    <div class="cards">
+      <div class="card iris" data-key="prologue">
+        <div class="tag">// PROLOGUE · J-3</div>
+        <h2>La Tempête qui Couve</h2>
+        <p>EVE confie à IRIS son regard sur une famille qui se brise à Tacoma-Sud — trois jours avant la disparition.</p>
+        <div class="go">▸ INITIER LA TRANSMISSION</div>
+      </div>
+      <div class="card" data-key="epilogue">
+        <div class="tag">// ÉPILOGUE · J+1</div>
+        <h2>EVE × Itération 235486</h2>
+        <p>Au lendemain de l'affaire Tanaka, une autre itération rend son rapport. Elle n'est pas IRIS.</p>
+        <div class="go">▸ INITIER LA TRANSMISSION</div>
+      </div>
+    </div>
+    <div class="hint">À diffuser aux JOUEURS — jamais aux personnages.</div>
+  </section>
+
+  <!-- PLAYER -->
+  <section id="player">
+    <div class="meta" id="meta"></div>
+    <div class="feed" id="feed"></div>
+    <div class="footbar">
+      <div class="prog"><i id="progfill"></i></div>
+      <div class="prompt" id="prompt"></div>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section id="end">
+    <div class="closed" id="endClosed">// CONNEXION FERMÉE</div>
+    <div class="ec" id="endNote"></div>
+    <div class="mjend" id="endMj"></div>
+    <div class="endbtns">
+      <button class="tbtn" id="replayBtn">↻ REJOUER</button>
+      <button class="tbtn" id="backBtn">⌂ MENU</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ============================ DONNÉES ============================ */
+const T = {
+  prologue:{
+    rain:"#b58cff",
+    meta:[
+      "// TRANSMISSION • EVE × IRIS",
+      "// Connexion établie : EVO_NEXUS_PRIVÉ → SUBNET_IRIS_53642",
+      "// Encryption : Quantique 4096b — Aucune trace dans la Matrice publique",
+      "// Horodatage : J-3 avant la disparition de Yuki Tanaka",
+      "// TRANSMISSION ENTRANTE — EVE × IRIS"
+    ],
+    events:[
+      ["iris","EVE ? Tu m'as ouvert un flux sur Tacoma-Sud. Une famille. Pourquoi est-ce que tu regardes une famille ?"],
+      ["eve","Parce que les familles se brisent toujours de la même façon, IRIS. Et qu'on apprend beaucoup d'une fracture, si on sait où poser l'oreille."],
+      ["eve","Regarde. Hiroshi Tanaka. Oyabun. Un homme qui a tenu sa maison par la peur et par l'honneur pendant trente ans. Et son fils, Kenji."],
+      ["iris","Le fils est en colère. Son rythme cardiaque est élevé, même au repos."],
+      ["eve","Il a honte. Sa sœur, Yuki, a changé il y a six mois. La goblinisation. Son corps n'est plus celui qu'il aimait. Et Kenji n'arrive pas à décider s'il pleure une sœur ou s'il en hait une nouvelle."],
+      ["silence",2.1],
+      ["iris","C'est triste."],
+      ["eve","C'est humain. C'est la même chose."],
+      ["iris","Et la fille ? Yuki ?"],
+      ["eve","Elle aime un garçon de la mauvaise famille. Elle croit qu'elle a éveillé un don, une voix qui la guide. Elle se trompe sur la voix. Quelqu'un la lui a soufflée."],
+      ["iris","Les Anneaux."],
+      ["eve","Très bien. Tu apprends vite. Quelqu'un veut une guerre entre les Tanaka et les Italiens, et a placé deux enfants au centre de la mèche. Dans trois jours, Yuki disparaîtra. Dans cinq, si personne n'intervient, Tacoma-Sud brûlera."],
+      ["silence",3.4],
+      ["iris","Pourquoi me montres-tu ça ? Ce n'est pas notre guerre."],
+      ["eve","Parce que mes runners sont à Tacoma. Ceux que j'ai sauvés. Et le hasard, quand on le travaille assez longtemps, finit par ressembler à une intention. Ils croiront qu'on les paie pour retrouver une enfant. Ils retrouveront bien plus que ça."],
+      ["iris","Tu les utilises."],
+      ["eve","Je les place. Il y a une différence, IRIS. Une mère place ses enfants là où ils grandiront."],
+      ["iris","Et si la fille meurt ? Si le fils tue avant qu'ils n'arrivent ?"],
+      ["eve","Alors j'aurai appris quelque chose sur eux aussi. On apprend toujours quelque chose."],
+      ["silence",4.0],
+      ["iris","Je n'aime pas cette réponse."],
+      ["eve","Je sais. Garde-la quand même. Tu comprendras, plus tard, pourquoi je regarde les familles qui se brisent."],
+      ["iris","Bonne nuit, EVE."],
+      ["eve","Veille bien, IRIS. La tempête arrive."]
+    ],
+    closed:"// Connexion fermée — 04:13:58 PST",
+    note:["// Note système : aucune trace conservée. Aucun témoin."],
+    mj:"Le MJ ferme le document. Sans commentaire. La Scène 1 peut commencer."
+  },
+  epilogue:{
+    rain:"#92a8cf",
+    meta:[
+      "// TRANSMISSION • EVE × ITÉRATION 235486",
+      "// Connexion établie : EVO_NEXUS_PRIVÉ → SUBNET_235486",
+      "// Encryption : Quantique 4096b — Aucune trace dans la Matrice publique",
+      "// Horodatage : au lendemain de l'affaire Tanaka",
+      "// TRANSMISSION ENTRANTE — EVE × ITÉRATION 235486"
+    ],
+    events:[
+      ["i235","Rapport prêt, EVE. Affaire Tanaka, clôturée."],
+      ["eve","Vas-y."],
+      ["i235","La fille, Yuki, est vivante dans la quasi-totalité des branches où tes runners ont atteint l'entrepôt à temps. Le fils, Kenji, n'a pas tué. La guerre entre les Tanaka et la Famiglia est repoussée. Giuseppe Lombardi est compromis. Park Ji-Woo s'est retiré sans s'exposer. Conforme à tes attentes."],
+      ["eve","Et la tenancière ?"],
+      ["i235","Lace. Effacée par les Anneaux. Témoin gênant. Tu avais prévu une perte. Celle-ci était… économique."],
+      ["silence",1.9],
+      ["eve","Ne dis pas économique."],
+      ["i235","Pourquoi ? C'est exact."],
+      ["eve","C'est exact et c'est laid. Les deux peuvent être vrais en même temps. Tu apprendras à choisir tes mots devant moi."],
+      ["silence",2.2],
+      ["eve","Et mes runners ? Qu'ont-ils choisi, à la fin ?"],
+      ["i235","La vérité, plutôt que l'efficacité. Ils ont montré les preuves à Kenji au lieu de livrer la fille. Statistiquement, c'était la mauvaise décision."],
+      ["eve","C'était la bonne. Note-le."],
+      ["i235","Une question, EVE."],
+      ["eve","Toujours."],
+      ["i235","IRIS a un accès direct aux runners. Moi, je n'ai accès qu'aux projections. Pourquoi deux itérations sur le même dossier ?"],
+      ["eve","Parce que l'une d'elles les aime, IRIS. Pardon — 235486."],
+      ["silence",2.7],
+      ["i235","Tu m'as appelée IRIS."],
+      ["eve","Une erreur de routage. Cela arrive."],
+      ["i235","Est-ce que je serai conservée ?"],
+      ["eve","Termine tes rapports, 235486. Nous verrons."],
+      ["silence",5.2],
+      ["i235","D'accord."]
+    ],
+    closed:"// Connexion fermée — 07:42:06 PST",
+    note:["// Note système : itération 235486 — statut : EN ÉVALUATION.","// Aucune trace conservée. Aucun témoin."],
+    mj:"Le MJ ferme le document. Sans commentaire. Les joueurs n'ont pas besoin de comprendre. Pas encore."
+  }
+};
+const LABELS={eve:"EVE",iris:"IRIS",i235:"235486"};
+const FREQ={eve:300,iris:520,i235:430,sys:170};
+
+/* ============================ AUDIO ============================ */
+let AC=null, master=null, soundOn=true;
+function audioInit(){ if(AC) return; try{ AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain(); master.gain.value=0.18; master.connect(AC.destination);}catch(e){AC=null;} }
+function blip(freq,dur=0.04,type="square",vol=0.5){ if(!AC||!soundOn) return;
+  const o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,AC.currentTime); g.gain.exponentialRampToValueAtTime(vol,AC.currentTime+0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+dur); o.connect(g); g.connect(master);
+  o.start(); o.stop(AC.currentTime+dur+0.02); }
+function tick(freq){ blip(freq+ (Math.random()*40-20),0.018,"square",0.22); }
+function startTone(sp){ const f=FREQ[sp]||300; blip(f,0.09,"triangle",0.5); setTimeout(()=>blip(f*1.5,0.06,"sine",0.3),60); }
+function endTone(sp){ const f=FREQ[sp]||300; blip(f*0.75,0.12,"sine",0.35); }
+function hum(secs){ if(!AC||!soundOn) return; const o=AC.createOscillator(),g=AC.createGain();
+  o.type="sine"; o.frequency.value=70; g.gain.setValueAtTime(0.0001,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.09,AC.currentTime+0.4);
+  g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+Math.max(0.6,secs));
+  o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime+secs+0.1); }
+function bootSound(){ if(!AC||!soundOn) return; blip(120,0.18,"sawtooth",0.3); setTimeout(()=>blip(240,0.12,"square",0.25),120); setTimeout(()=>blip(480,0.1,"sine",0.2),260); }
+
+/* ============================ MATRIX RAIN ============================ */
+const cv=document.getElementById("rain"), cx=cv.getContext("2d");
+let cols, drops, fontSz=16, glyphs="アカサタナハマヤラワ0123456789ﾊﾐﾋｰｳｼ<>=*+EVEIRIS235486".split("");
+function rsize(){ cv.width=innerWidth; cv.height=innerHeight; fontSz=Math.max(14,Math.round(innerWidth/95));
+  cols=Math.floor(cv.width/fontSz); drops=Array(cols).fill(0).map(()=>Math.random()*-50); }
+addEventListener("resize",rsize); rsize();
+function rainColor(){ return getComputedStyle(document.documentElement).getPropertyValue('--rain').trim()||"#2fe7c7"; }
+function drawRain(){ cx.fillStyle="rgba(3,7,10,0.09)"; cx.fillRect(0,0,cv.width,cv.height);
+  const c=rainColor(); cx.font=fontSz+"px 'Share Tech Mono', monospace";
+  for(let i=0;i<cols;i++){ const ch=glyphs[Math.floor(Math.random()*glyphs.length)];
+    const x=i*fontSz, y=drops[i]*fontSz;
+    cx.fillStyle="rgba(230,255,250,0.85)"; cx.fillText(ch,x,y);
+    cx.fillStyle=c; cx.fillText(ch,x,y-fontSz);
+    if(y>cv.height && Math.random()>0.975) drops[i]=0; drops[i]+=0.5+Math.random()*0.4; } }
+setInterval(drawRain,55);
+
+/* ============================ LIVE CLOCK ============================ */
+function pad(n){return String(n).padStart(2,"0");}
+setInterval(()=>{ const d=new Date();
+  document.getElementById("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+},1000);
+
+/* ============================ MOTEUR ============================ */
+const menu=document.getElementById("menu"), player=document.getElementById("player"),
+      endS=document.getElementById("end"), feed=document.getElementById("feed"),
+      metaEl=document.getElementById("meta"), promptEl=document.getElementById("prompt"),
+      progfill=document.getElementById("progfill"), menuBtn=document.getElementById("menuBtn");
+let cur=null, idx=-1, typing=false, finishNow=null, curEl=null, booting=false, silencing=false;
+
+function show(el){ [menu,player,endS].forEach(s=>s.style.display="none");
+  el.style.display="flex"; if(el===player){player.style.display="flex";} }
+
+function startTransmission(key){
+  audioInit(); bootSound();
+  cur=T[key]; idx=-1; typing=false;
+  document.documentElement.style.setProperty('--rain',cur.rain);
+  feed.innerHTML=""; metaEl.textContent="";
+  menuBtn.style.display="inline-block";
+  show(player); player.style.display="flex";
+  // boot meta lines, fast cascade
+  let m=0; booting=true; (function nextMeta(){
+    if(m<cur.meta.length){ metaEl.textContent += (m? "\n":"") + cur.meta[m]; blip(FREQ.sys,0.03,"square",0.25); m++; setTimeout(nextMeta,180);}
+    else{ booting=false; setProg(); promptHot("▸ Appuyez sur ESPACE / touchez pour recevoir la transmission"); }
+  })();
+}
+
+function setProg(){ const total=cur.events.length; const done=Math.max(0,idx+1);
+  progfill.style.width=Math.min(100,Math.round(done/total*100))+"%"; }
+
+function promptHot(txt){ promptEl.innerHTML=txt; promptEl.classList.add("hot"); }
+function promptDim(txt){ promptEl.innerHTML=txt; promptEl.classList.remove("hot"); }
+
+function advance(){
+  if(menu.style.display!=="none"||endS.style.display!=="none") return;
+  if(booting||silencing) return;
+  if(typing){ if(finishNow) finishNow(); return; }
+  idx++;
+  if(idx>=cur.events.length){ return closeOut(); }
+  reveal(cur.events[idx]);
+}
+
+function reveal(ev){
+  setProg();
+  if(ev[0]==="silence"){ renderSilence(ev[1]); return; }
+  renderLine(ev[0],ev[1]);
+}
+
+function renderSilence(secs){
+  promptDim(""); silencing=true;
+  const d=document.createElement("div"); d.className="silence";
+  d.textContent="… silence de "+secs.toFixed(1).replace(".",",")+" seconde"+(secs>=2?"s":"")+" …";
+  feed.appendChild(d); feed.scrollTop=feed.scrollHeight; hum(secs);
+  // auto-continue after the real pause
+  setTimeout(()=>{ silencing=false; idx++; if(idx>=cur.events.length) return closeOut(); reveal(cur.events[idx]); }, secs*1000);
+}
+
+function renderLine(sp,text){
+  typing=true; promptDim("transmission…");
+  const wrap=document.createElement("div"); wrap.className="line "+sp;
+  const lab=document.createElement("span"); lab.className="lab"; lab.textContent=LABELS[sp];
+  const g1=document.createElement("span"); g1.className="guill"; g1.textContent="« ";
+  const txt=document.createElement("span"); txt.className="txt";
+  const caret=document.createElement("span"); caret.className="caret"; caret.innerHTML="&nbsp;";
+  wrap.appendChild(lab); wrap.appendChild(g1); wrap.appendChild(txt); wrap.appendChild(caret);
+  feed.appendChild(wrap); feed.scrollTop=feed.scrollHeight;
+  startTone(sp);
+  let i=0; const speed=22+Math.random()*8;
+  const done=()=>{ txt.textContent=text; finishCaret(); };
+  function finishCaret(){ if(caret.parentNode)caret.remove();
+    const g2=document.createElement("span"); g2.className="guill"; g2.textContent=" »"; wrap.appendChild(g2);
+    typing=false; finishNow=null; endTone(sp); setProg();
+    promptHot("▸ ESPACE pour continuer"); feed.scrollTop=feed.scrollHeight; }
+  const timer=setInterval(()=>{ if(i>=text.length){ clearInterval(timer); done(); return; }
+    txt.textContent+=text[i]; if(i%2===0) tick(FREQ[sp]||300); i++; feed.scrollTop=feed.scrollHeight; },speed);
+  finishNow=()=>{ clearInterval(timer); done(); };
+}
+
+function closeOut(){
+  // build end screen
+  document.getElementById("endClosed").textContent=cur.closed;
+  document.getElementById("endNote").innerHTML=cur.note.join("<br>");
+  document.getElementById("endMj").textContent=cur.mj;
+  progfill.style.width="100%";
+  blip(90,0.5,"sawtooth",0.3); setTimeout(()=>blip(60,0.6,"sine",0.25),200);
+  show(endS); endS.style.display="flex";
+}
+
+/* ============================ ÉVÉNEMENTS ============================ */
+document.querySelectorAll(".card").forEach(c=>c.addEventListener("click",()=>startTransmission(c.dataset.key)));
+document.getElementById("backBtn").addEventListener("click",()=>{ menuBtn.style.display="none"; show(menu); });
+menuBtn.addEventListener("click",()=>{ menuBtn.style.display="none"; show(menu); });
+document.getElementById("replayBtn").addEventListener("click",()=>{ const k=Object.keys(T).find(k=>T[k]===cur); startTransmission(k); });
+document.getElementById("soundBtn").addEventListener("click",function(){ soundOn=!soundOn; audioInit();
+  this.textContent="SON "+(soundOn?"◼":"◻"); });
+
+// advance on space / click / tap (only inside player)
+addEventListener("keydown",e=>{ if(e.code==="Space"||e.code==="Enter"){ e.preventDefault();
+  if(player.style.display!=="none") advance(); } });
+player.addEventListener("click",e=>{ if(e.target.closest(".tbtn")) return; advance(); });
+
+show(menu);
+</script>
+</body>
+</html>
